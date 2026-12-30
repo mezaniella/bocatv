@@ -1,6 +1,6 @@
 """Turn a theme's "screensaver" section into the Android settings commands that apply it.
 
-    python tools/screensaver_settings.py <theme>/config.json
+    tools/venv/bin/python -I tools/screensaver_settings.py <theme>/config.json
 
 Prints one shell line for tools/tv.py, or nothing when the theme has no "screensaver" section. Used by
 tools/theme.sh and tools/theme.ps1, so both apply a theme's screensaver the same way:
@@ -50,6 +50,9 @@ def commands(config):
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip().split("\n\n")[1])
     with open(sys.argv[1], encoding="utf-8") as f:

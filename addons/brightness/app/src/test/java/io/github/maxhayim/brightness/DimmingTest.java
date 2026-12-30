@@ -39,6 +39,19 @@ public class DimmingTest {
     }
 
     @Test
+    public void tvNightPictureAloneKeepsTheServiceRunning() {
+        Dimming.Settings s = on();
+        s.night = Dimming.Night.ON;
+        s.nightBrightness = 100;
+        s.warmth = 0;
+        s.tvPicture = true;
+        assertFalse(Dimming.level(s, 600).visible());
+        assertTrue(Dimming.needsService(s, 600));
+        s.tvPicture = false;
+        assertFalse(Dimming.needsService(s, 600));
+    }
+
+    @Test
     public void plainDimmingIsBlackAtTheMissingBrightness() {
         int c = Dimming.color(new Dimming.Level(70, 0, false));
         assertEquals(Math.round(0.3 * 255), alpha(c));
@@ -227,5 +240,23 @@ public class DimmingTest {
         assertEquals("12:00 AM", Dimming.clock(0, false));
         assertEquals("12:30 PM", Dimming.clock(12 * 60 + 30, false));
         assertEquals("9:00 PM", Dimming.clock(21 * 60, false));
+    }
+
+    @Test
+    public void nightToggleTurnsOnWhateverItReplaced() {
+        assertEquals(Dimming.Night.ON, Dimming.nightAfterToggle(true, null));
+        assertEquals(Dimming.Night.ON, Dimming.nightAfterToggle(true, Dimming.Night.SCHEDULED));
+    }
+
+    @Test
+    public void nightToggleOffPutsAReplacedScheduleBack() {
+        assertEquals(Dimming.Night.SCHEDULED, Dimming.nightAfterToggle(false, Dimming.Night.SCHEDULED));
+    }
+
+    @Test
+    public void nightToggleOffIsOffWhenItReplacedNothingOrOff() {
+        assertEquals(Dimming.Night.OFF, Dimming.nightAfterToggle(false, null));
+        assertEquals(Dimming.Night.OFF, Dimming.nightAfterToggle(false, Dimming.Night.OFF));
+        assertEquals(Dimming.Night.OFF, Dimming.nightAfterToggle(false, Dimming.Night.ON));
     }
 }

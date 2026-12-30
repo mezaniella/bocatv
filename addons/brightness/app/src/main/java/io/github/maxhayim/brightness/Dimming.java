@@ -20,6 +20,15 @@ final class Dimming {
 
     enum Night { OFF, ON, SCHEDULED }
 
+    /**
+     * Night mode after the one-press toggle (NightToggleActivity): On when it turns night on; when it turns night
+     * off, the mode that toggle replaced if it was the schedule, so a scheduled night is not lost, otherwise Off.
+     */
+    static Night nightAfterToggle(boolean turnOn, Night replaced) {
+        if (turnOn) return Night.ON;
+        return replaced == Night.SCHEDULED ? Night.SCHEDULED : Night.OFF;
+    }
+
     static final class Settings {
         /** The master switch. Off draws nothing, whatever the rest says. */
         boolean on;
@@ -197,9 +206,9 @@ final class Dimming {
         return Math.min(toStart, toEnd);
     }
 
-    /** True when the service has work: a layer to hold, or a schedule to follow. */
+    /** True when the service has work: a layer to hold, a schedule to follow, or the TV's night picture to keep. */
     static boolean needsService(Settings s, int minute) {
-        return s.on && (level(s, minute).visible() || minutesToNextChange(s, minute) > 0);
+        return s.on && (level(s, minute).visible() || minutesToNextChange(s, minute) > 0 || tvNightNow(s, minute));
     }
 
     static String clock(int minute, boolean h24) {

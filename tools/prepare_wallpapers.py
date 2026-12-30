@@ -5,15 +5,20 @@ greeting, clock and home message (top left) just as much as that picture needs s
 stays readable, and saves a JPEG under 300 KB with a file name the launcher accepts. Pictures smaller
 than the target size are skipped instead of being blown up.
 
-    python tools/prepare_wallpapers.py <source folder> <wallpapers folder> [--size 1280x720]
+    tools/venv/bin/python -I tools/prepare_wallpapers.py <source folder> <wallpapers folder> [--size 1280x720]
 
-Needs Pillow (pip install pillow). Run it again after adding photos: existing outputs are rewritten.
+Needs Pillow (tools/venv/bin/pip install -r tools/requirements-photos.txt). Run it again after adding
+photos: existing outputs are rewritten.
 """
 import argparse
 import re
 import sys
 import unicodedata
 from pathlib import Path
+
+if __name__ == "__main__" and len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+    print(__doc__.strip())
+    sys.exit(0)
 
 from PIL import Image, ImageFilter, ImageOps
 
