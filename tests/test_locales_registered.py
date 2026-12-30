@@ -15,6 +15,9 @@ day it lands, and the folder-to-locale rule is Android's own: `de`, `zh-rCN` for
 region, and `b+sr+Latn` for one with a script, which `locales_config.xml` registers as `sr-Latn`.
 English needs no folder: `values/` is the default.
 
+The Languages list moved from the README into docs/launcher.md (its "Languages" section); the README
+keeps the count in its launcher table and links that page.
+
 Run from the repository root: python3 -m unittest discover -s tests -v
 """
 from pathlib import Path
@@ -27,28 +30,33 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "launcher/app/src/main/res"
 CONFIG = RES / "xml/locales_config.xml"
 MANIFEST = ROOT / "launcher/app/src/main/AndroidManifest.xml"
-FRONT = ROOT / "README.md"
+FRONT = ROOT / "docs" / "launcher.md"  # the Languages list, linked from the README
 DEFAULT = "en"
 
-# The name each language goes by in README.md's Languages block, keyed by the locale it registers as.
+# The name each language goes by in docs/launcher.md's Languages section, keyed by the locale it registers as.
 # A new translation has to be named here as well as in that page: this is the only map from the
 # qualifier Android reads (`sr-Latn`) to the English name the page uses ("Serbian (Latin)").
 NAMES = {
     "ar": "Arabic",
+    "ast": "Asturian",
+    "hu": "Hungarian",
     "sr-Latn": "Serbian (Latin)",
     "bn": "Bangla",
     "ca": "Catalan",
     "cs": "Czech",
     "da": "Danish",
     "de": "German",
+    "el": "Greek",
     "es": "Spanish",
     # values-es-rAR (this fork): Rioplatense Spanish, voseo; values-es fills in the rest.
     "es-AR": "Spanish (Argentina)",
+    "es-419": "Latin American Spanish",
     "fi": "Finnish",
     "fr": "French",
     "in": "Indonesian",
     "it": "Italian",
     "iw": "Hebrew",
+    "ja": "Japanese",
     "ko": "Korean",
     "nb": "Norwegian Bokm\u00e5l",
     "nl": "Dutch",
@@ -58,9 +66,12 @@ NAMES = {
     "pt": "Portuguese",
     "pt-PT": "Portuguese",
     "ru": "Russian",
+    "sl": "Slovenian",
     "th": "Thai",
     "tr": "Turkish",
     "uk": "Ukrainian",
+    "sk": "Slovak",
+    "sv": "Swedish",
     "uz": "Uzbek (Latin)",
     "vi": "Vietnamese",
     "zh-CN": "Simplified Chinese",
@@ -108,14 +119,27 @@ def without_a_folder(locales, folders):
 
 
 def languages_block(text):
-    """The body of README.md's Languages block, or '' when the page has no such block."""
-    found = re.search(r"<summary><b>Languages</b></summary>(.*?)</details>", text, re.S)
+    """The body of docs/launcher.md's Languages section, or '' when the page has no such section."""
+    found = re.search(r"^## Languages\n(.*?)(?=^## |\Z)", text, re.S | re.M)
     return found.group(1) if found else ""
 
 
 def unnamed(block, names=NAMES):
     """The languages the block never names."""
     return sorted({name for name in names.values() if name not in block})
+
+
+def listed(block):
+    """The language names the block lists, in page order.
+
+    The list is one paragraph: names separated by commas and the last one after `and` ("Greek and
+    Slovak"), then a full stop and the sentence that says how the launcher picks one. Splitting on the
+    separators rather than matching names as words is what keeps "Spanish" from being counted inside
+    "Latin American Spanish".
+    """
+    paragraph = block.strip().split("\n\n")[0].replace("\n", " ")
+    sentence = paragraph.split(". ")[0].rstrip(". ")
+    return [name.strip() for name in re.split(r",\s*|\s+and\s+", sentence) if name.strip()]
 
 
 class LocaleConfigTest(unittest.TestCase):
@@ -146,10 +170,34 @@ class LocaleConfigTest(unittest.TestCase):
 
     def test_the_readme_names_every_language(self):
         block = languages_block(FRONT.read_text(encoding="utf-8"))
-        self.assertTrue(block, "README.md has no Languages block")
+        self.assertTrue(block, "docs/launcher.md has no Languages section")
         self.assertEqual([], unnamed(block),
-                         "README.md's Languages list leaves these out, though the count above it "
+                         "docs/launcher.md's Languages list leaves these out, though the count above it "
                          "includes them")
+
+    def test_the_languages_list_names_each_language_once(self):
+        """A language joins the list in its place, not appended beside the copy already in it.
+
+        The `unnamed()` check above asks only whether a name is anywhere in the section, so a language
+        written twice passes it. Round BO is the case: it merged the Greek and Slovak translations in
+        with the two that were already there (el, ja, sk, sl) and the page came out reading
+        "..., Asturian, Hungarian, Slovenian, Japanese, Greek and Slovak" - Slovenian and Japanese each
+        named twice, and nothing in the suite read it.
+        """
+        names = listed(languages_block(FRONT.read_text(encoding="utf-8")))
+        self.assertGreaterEqual(len(names), 20, "the Languages list was not read")
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        self.assertEqual([], repeated,
+                         "docs/launcher.md's Languages list names each of these twice, so the list a "
+                         "reader counts is longer than the set it means: " + ", ".join(repeated))
+
+    def test_the_languages_list_is_the_set_the_launcher_ships(self):
+        """Each shipped language once, and no name that is not one: a typo is a language missing."""
+        names = listed(languages_block(FRONT.read_text(encoding="utf-8")))
+        self.assertGreaterEqual(len(names), 20, "the Languages list was not read")
+        self.assertEqual(sorted(set(NAMES.values()) | {"English"}), sorted(set(names)),
+                         "docs/launcher.md's Languages list and the launcher's own translations are "
+                         "not the same set of languages")
 
     def test_the_name_table_covers_every_folder(self):
         # NAMES is the only map from a qualifier to a name. A language it does not know would be
@@ -157,7 +205,7 @@ class LocaleConfigTest(unittest.TestCase):
         self.assertGreaterEqual(len(NAMES), 20, "the name table is too small to be checked")
         self.assertEqual([], sorted(set(translated()) - set(NAMES)),
                          "a language has no English name in this test's table: add it here and to "
-                         "README.md's Languages list")
+                         "docs/launcher.md's Languages list")
 
 
 class ReaderTest(unittest.TestCase):
@@ -188,9 +236,9 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(["da"], without_a_folder({"en", "da"}, {"de": "values-de"}))
         self.assertEqual([], without_a_folder({"en", "de"}, {"de": "values-de"}))
 
-    def test_the_languages_block_is_read_and_stops_at_its_details(self):
-        page = ("<summary><b>Languages</b></summary>\n\nGerman and Danish.\n\n</details>\n"
-                "<summary><b>Remote keys</b></summary>\n\nKorean.\n\n</details>\n")
+    def test_the_languages_block_is_read_and_stops_at_the_next_section(self):
+        page = ("## Languages\n\nGerman and Danish.\n\n"
+                "## Remote keys\n\nKorean.\n")
         self.assertEqual("German and Danish.", languages_block(page).strip())
         self.assertEqual(["Korean"], unnamed(languages_block(page), {"ko": "Korean"}))
         self.assertEqual("", languages_block("no block here"))
@@ -198,6 +246,19 @@ class ReaderTest(unittest.TestCase):
     def test_a_page_that_names_nothing_is_reported(self):
         self.assertEqual(["Danish", "German"], unnamed("", {"da": "Danish", "de": "German"}))
         self.assertEqual([], unnamed("German, Danish", {"da": "Danish", "de": "German"}))
+
+    def test_the_languages_are_read_in_page_order(self):
+        block = "German, Latin American Spanish and Danish. The launcher follows the TV's language.\n"
+        self.assertEqual(["German", "Latin American Spanish", "Danish"], listed(block))
+
+    def test_a_wrapped_entry_is_read_as_one_name(self):
+        block = ("German,\nLatin American Spanish and\nSimplified Chinese. The launcher follows the\n"
+                 "TV's language.\n")
+        self.assertEqual(["German", "Latin American Spanish", "Simplified Chinese"], listed(block))
+
+    def test_the_prose_after_the_list_is_not_read_as_a_language(self):
+        block = "German and Danish. The launcher follows the TV's language.\n"
+        self.assertEqual(["German", "Danish"], listed(block))
 
 
 if __name__ == "__main__":

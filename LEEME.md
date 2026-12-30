@@ -61,7 +61,7 @@ herramientas estándar de Android:
 | Dock más bajo, sin la fila de abajo asomando (`dock_bottom_room`) | [`themes/README.md`](themes/README.md) |
 | Tema azul y amarillo con fondos de ejemplo | [`themes/boca/`](themes/boca/README.md) |
 | Herramienta para adaptar tus fotos como fondo | [`tools/prepare_wallpapers.py`](tools/prepare_wallpapers.py) |
-| Launcher en español rioplatense (voseo) y 45 textos que no tenían traducción | `launcher/app/src/main/res/values-es-rAR/` |
+| Launcher en español rioplatense (voseo), como variante de `values-es` donde el texto cambia | `launcher/app/src/main/res/values-es-rAR/` |
 | Guía de recuperación, de lo más leve al restablecimiento de fábrica | [`docs/RECOVERY.md`](docs/RECOVERY.md) |
 
 ## Antes de empezar

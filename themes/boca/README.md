@@ -30,7 +30,7 @@ when it is empty.
 To add your own photos, use the tool in this fork instead of resizing by hand:
 
 1. Put the pictures in `themes/boca/originals/` (ignored by git), any name, any size.
-2. Run `python tools/prepare_wallpapers.py themes/boca/originals themes/boca/wallpapers`.
+2. Run `tools/venv/bin/python -I tools/prepare_wallpapers.py themes/boca/originals themes/boca/wallpapers`.
    It crops each one to 16:9, scales it to 1280×720, darkens the area behind the clock and the home
    message just as much as that picture needs, compresses it under 300 KB, gives it a file name the
    launcher accepts, and skips pictures smaller than the screen. `--size 1920x1080` for a 1080p UI.
